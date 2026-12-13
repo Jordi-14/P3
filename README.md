@@ -1,7 +1,7 @@
 PAV - P3: estimación de pitch
 =============================
 
-Les proves que anem fent a classe estan apuntades a [CLASSE.md](CLASSE.md).
+Les proves que anem fent a classe estan apuntades a [CLASSE.md](CLASSE.md). La llista de proves següents és a [IDEES.md](IDEES.md).
 
 Esta práctica se distribuye a través del repositorio GitHub [Práctica 3](https://github.com/albino-pav/P3).
 Siga las instrucciones de la [Práctica 2](https://github.com/albino-pav/P2) para realizar un `fork` de la

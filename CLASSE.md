@@ -22,8 +22,31 @@ Per passar-hi un altre valor des del codi:
 PitchAnalyzer analyzer(n_len, rate, PitchAnalyzer::RECT, 50, 500, 0.5F);
 ```
 
-Cal una coma després de `max_F0 = MAX_F0` perquè hi ha un altre paràmetre. Encara no s’ha afegit aquesta opció a la línia de comandes. Hem comprovat que passar-hi 0,6 reprodueix la mateixa sortida de `prueba.wav` que abans de parametritzar el llindar.
+Cal una coma després de `max_F0 = MAX_F0` perquè hi ha un altre paràmetre. En aquell pas encara no hi havia opció de línia de comandes; ara l’hem afegit com s’explica a continuació. Hem comprovat que passar-hi 0,6 reprodueix la mateixa sortida de `prueba.wav` que abans de parametritzar el llindar.
 
 Els resums són a [classe_llindar_0.4.txt](resultats/classe_llindar_0.4.txt), [classe_llindar_0.5.txt](resultats/classe_llindar_0.5.txt) i [classe_llindar_0.6.txt](resultats/classe_llindar_0.6.txt).
 
 Aquesta és una primera comparació, no la configuració final de la pràctica. Encara falten les gràfiques, la comparació amb WaveSurfer i la resta de proves.
+
+## Llindar des de la línia de comandes
+
+Ara puc escriure el llindar sense tocar el C++:
+
+```sh
+get_pitch --rmaxnorm=0.5 prueba.wav /tmp/prueba_05.f0
+get_pitch -m 0.6 prueba.wav /tmp/prueba_06.f0
+```
+
+L’opció es llegeix amb `docopt_cpp`, es comprova que sigui un nombre entre 0 i 1 i es passa al constructor. Si no escric res, continua fent servir 0,4.
+
+El script també passa les opcions al programa:
+
+```sh
+run_get_pitch --rmaxnorm=0.5
+run_get_pitch -m 0.6
+run_get_pitch
+```
+
+He repetit les tres proves. Donen els mateixos TOTAL: 87,21 %, 84,09 % i 86,65 %, respectivament. Amb el valor per defecte, els 50 fitxers `.f0` són idèntics als d’abans d’afegir la CLI. També he comprovat que rebutgi nombres mal escrits, `nan` i valors fora de l’interval, sense escriure damunt de la sortida.
+
+Aquest canvi facilita les proves; encara no millora l’estimació.

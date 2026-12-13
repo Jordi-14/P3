@@ -4,6 +4,10 @@
 #include <fstream>
 #include <string.h>
 #include <errno.h>
+#include <cmath>
+#include <exception>
+#include <stdexcept>
+#include <string>
 
 #include "wavfile_mono.h"
 #include "pitch_analyzer.h"
@@ -25,6 +29,7 @@ Usage:
     get_pitch --version
 
 Options:
+    -m, --rmaxnorm=FLOAT  Llindar de sonoritat entre 0 i 1 [default: 0.4]
     -h, --help  Show this screen
     --version   Show the version of the project
 
@@ -36,9 +41,6 @@ Arguments:
 )";
 
 int main(int argc, const char *argv[]) {
-	/// \TODO 
-	///  Modify the program syntax and the call to **docopt()** in order to
-	///  add options and arguments to the program.
     std::map<std::string, docopt::value> args = docopt::docopt(USAGE,
         {argv + 1, argv + argc},	// array of arguments, without the program name
         true,    // show help if requested
@@ -46,6 +48,18 @@ int main(int argc, const char *argv[]) {
 
 	std::string input_wav = args["<input-wav>"].asString();
 	std::string output_txt = args["<output-txt>"].asString();
+
+  float threshold;
+  try {
+    const string text = args["--rmaxnorm"].asString();
+    size_t end;
+    threshold = stof(text, &end);
+    if (end != text.size() || !isfinite(threshold) || threshold < 0 || threshold > 1)
+      throw invalid_argument("threshold");
+  } catch (const exception &) {
+    cerr << "El llindar --rmaxnorm ha de ser un nombre entre 0 i 1.\n";
+    return 1;
+  }
 
   // Read input sound file
   unsigned int rate;
@@ -59,7 +73,7 @@ int main(int argc, const char *argv[]) {
   int n_shift = rate * FRAME_SHIFT;
 
   // Define analyzer
-  PitchAnalyzer analyzer(n_len, rate, PitchAnalyzer::RECT, 50, 500);
+  PitchAnalyzer analyzer(n_len, rate, PitchAnalyzer::RECT, 50, 500, threshold);
 
   /// \TODO
   /// Preprocess the input signal in order to ease pitch estimation. For instance,
