@@ -4,7 +4,7 @@ Ja tenim la base i el llindar configurable. Els resultats són a [CLASSE.md](CLA
 
 Proves pendents:
 
-- Combinar potència, `r1norm` i `rmaxnorm`.
+- Fet: combinar potència, `r1norm` i `rmaxnorm`. Passem de 86,65 % a 90,79 % sobre train. ZCR no millora aquesta prova.
 - Afinar el pic amb interpolació parabòlica.
 - Comparar rectangular i Hamming, ajustant els llindars.
 - Treure la mitjana i normalitzar el nivell.

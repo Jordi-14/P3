@@ -23,3 +23,7 @@ run_get_pitch --rmaxnorm=0.5
 ```
 
 La CLI reprodueix els resultats anteriors i rebutja valors invàlids. Els resums són a `resultats/classe_llindar_*.txt` i les comprovacions a [prova_cli.txt](resultats/prova_cli.txt).
+
+## Afegim els altres indicadors
+
+Amb `--power=-18.125 --r1=0.4875 --rmaxnorm=0.3925` obtenim 90,79 %. La cerca comença amb valors aproximats i va reduint el pas. El resum és a [llindars.csv](resultats/llindars.csv). La potència és `10 log10(sum x²)`, sense dividir per la mida del bloc. `--features=fitxer.tsv` desa els indicadors cada 15 ms.
