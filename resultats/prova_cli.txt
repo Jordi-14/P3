@@ -1,5 +1,0 @@
-OK: make release.
-OK: --rmaxnorm=0.5 -> 87,21 %; -m 0.6 -> 84,09 %; valor per defecte 0.4 -> 86,65 %.
-OK: les 50 prediccions per defecte són idèntiques a les anteriors.
-OK: nombres invàlids rebutjats sense modificar la sortida.
-OK: els límits 0 i 1 es poden executar.

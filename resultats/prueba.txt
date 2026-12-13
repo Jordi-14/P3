@@ -1,9 +1,0 @@
-### Compare prueba.f0ref and prueba.f0
-Num. frames:	200 = 113 unvoiced + 87 voiced
-Unvoiced frames as voiced:	4/113 (3.54 %)
-Voiced frames as unvoiced:	2/87 (2.30 %)
-Gross voiced errors (+20.00 %):	0/85 (0.00 %)
-MSE of fine errors:	2.44 %
-
-===>	prueba.f0:	94.59 %
---------------------------
