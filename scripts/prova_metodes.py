@@ -114,6 +114,6 @@ if __name__ == '__main__':
     t, r = ajusta(dades)
     files.append(['tres indicadors i ZCR', *t, *r])
     with (ARREL/'resultats/llindars.csv').open('w') as f:
-        w = csv.writer(f); w.writerow(['prova','power','r1','rmax','zcr','TOTAL','UV','VU','gross','fine'])
+        w = csv.writer(f, lineterminator='\n'); w.writerow(['prova','power','r1','rmax','zcr','TOTAL','UV','VU','gross','fine'])
         w.writerows(files)
     print(*files, sep='\n')

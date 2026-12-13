@@ -32,11 +32,11 @@ def prova(nom, opcions, post=(1, False, False), tunar=True, llindars=None):
 
 def desa():
     with (ARREL/'resultats/combinacions.csv').open('w') as f:
-        w=csv.writer(f)
+        w=csv.writer(f, lineterminator='\n')
         w.writerow(['prova','opcions','mediana','octaves','buits','power','r1','rmax','zcr','TOTAL','UV','VU','gross','fine'])
         for r in FILES:
             w.writerow([r['nom'],' '.join(r['opcions']),r['mediana'],int(r['octaves']),int(r['buits']),
-                        *r['llindars'],*[round(r[k],6) for k in ('TOTAL','UV','VU','gross','fine')]])
+                        *[format(float(v),'.9g') for v in r['llindars']],*[round(r[k],6) for k in ('TOTAL','UV','VU','gross','fine')]])
 
 
 if __name__ == '__main__':

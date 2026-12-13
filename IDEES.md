@@ -20,7 +20,7 @@ La mediana curta ajuda, però Hamming i clipping no sempre. La FFT calcula la ma
 
 També hem provat una regressió logística per decidir sonor/sord. Fa servir els indicadors del bloc i dos blocs a cada costat. El pitch continua sortint de l'autocorrelació.
 
-| Classificador | Train | Validació per gravacions |
+| Classificador (amb mediana 3) | Train | Validació per gravacions |
 |---|---:|---:|
 | Només el bloc actual | 92,73 % | 92,64 % |
 | Un bloc a cada costat | 93,76 % | 93,72 % |
@@ -33,3 +33,9 @@ La [cerca del preprocessat](resultats/cerca_preprocessat.json) comença a 400 Hz
 Idees de l'enunciat: indicadors, finestres, filtres, clipping, mediana, delmat, AMDF i cepstrum. Altres proves: DC, nivell, paràbola, FFT, octaves, buits i classificador. Tot es pot repetir amb els scripts de `scripts/`; les opcions exactes queden als resultats.
 
 En combinar el classificador amb la mediana hem trobat un cas al revés: sense mediana dona **94,41 %** a train i **94,18 %** a validació. Amb la regla senzilla la mediana sí que ajudava. També hem provat de filtrar només salts grans, però no supera deixar-la desactivada. La comparació és a [mediana_model.json](resultats/mediana_model.json). Aquesta és la configuració final.
+
+També hem combinat els altres mètodes amb el model, octaves i buits: [resultats](resultats/metodes_model.json). AMDF, cepstrum, Hamming i delmat no el superen. DC i nivell pràcticament empaten (94,19 % davant de 94,18 %); ens quedem amb menys passos.
+
+La matriu en una imatge (0 = desactivat, 1 = activat):
+
+![Matriu de combinacions](img/matriu.png)
