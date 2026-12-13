@@ -124,7 +124,7 @@ bool PitchAnalyzer::unvoiced(const PitchFeatures &f) const {
   return f.lag==0 || f.pot<power_threshold || f.r1<r1_threshold ||
          f.rmax<=rmaxnorm_threshold_ || f.zcr>zcr_threshold;
 }
-float PitchAnalyzer::operator()(const vector<float> &x) const {
+float PitchAnalyzer::operator()(const std::vector<float> &x) const {
   if (x.size()!=frameLen) return -1;
   PitchFeatures f=analyze(x);
   return unvoiced(f)?0:f.f0;
@@ -133,7 +133,7 @@ float PitchAnalyzer::operator()(const float *x,unsigned int n) const {
   if(n!=frameLen) return -1;
   return operator()(vector<float>(x,x+n));
 }
-float PitchAnalyzer::operator()(vector<float>::const_iterator a,vector<float>::const_iterator b) const {
+float PitchAnalyzer::operator()(std::vector<float>::const_iterator a,std::vector<float>::const_iterator b) const {
   if(b-a!=frameLen) return -1;
   return operator()(vector<float>(a,b));
 }
