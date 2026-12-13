@@ -96,7 +96,7 @@ PitchFeatures PitchAnalyzer::analyze(const vector<float> &input) const {
     if(abs(den)>1e-20) period+=max(-.5F,min(.5F,.5F*(score[f.lag-1]-score[f.lag+1])/den));
   }
   if(refinement>0) period=refine_period(input,period,refinement);
-  f.f0=float(samplingFreq)/period;
+  f.f0=r[0]<=1e-10F?0:float(samplingFreq)/period;
   return f;
 }
 float PitchAnalyzer::refine_period(const vector<float> &input, float period, float ms) const {

@@ -14,7 +14,7 @@ a=p.parse_args()
 options=[]
 if a.regla:
     r=json.loads((ARREL/'resultats/millor_regla.json').read_text())
-    options=r['opcions']+[f'--median={r["mediana"]}']
+    options=['--preset=base']+r['opcions']+[f'--median={r["mediana"]}']
     options += [f'--{n}={v}' for n,v in zip(('power','r1','rmaxnorm','zcr'),r['llindars'])]
     if r['octaves']: options+=['--octaves']
     if r['buits']: options+=['--gaps']

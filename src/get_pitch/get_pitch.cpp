@@ -10,6 +10,8 @@
 #include <string>
 #include <algorithm>
 #include <numeric>
+#include <array>
+#include "sonoritat_model.h"
 
 #include "wavfile_mono.h"
 #include "pitch_analyzer.h"
@@ -31,24 +33,29 @@ Usage:
     get_pitch --version
 
 Options:
-    -m, --rmaxnorm=FLOAT  Llindar del màxim normalitzat [default: 0.4]
-    --power=FLOAT        Potència mínima, 10 log10(sum x²) [default: -1000]
-    --r1=FLOAT           Correlació mínima de retard 1 [default: -1]
-    --zcr=FLOAT          Fracció màxima de canvis de signe [default: 1]
+    --preset=TYPE        base (classe) o final (millor versió) [default: final]
+    --voicing=TYPE       rule o model; final fa servir model
+    --direct             Autocorrelació directa
+    --integer            No interpola el període
+    -m, --rmaxnorm=FLOAT  Llindar del màxim normalitzat
+    --power=FLOAT        Potència mínima, 10 log10(sum x²)
+    --r1=FLOAT           Correlació mínima de retard 1
+    --zcr=FLOAT          Fracció màxima de canvis de signe
     --window=TYPE        rect o hamming [default: rect]
-    --min-f0=FLOAT       Límit inferior en Hz [default: 50]
-    --max-f0=FLOAT       Límit superior en Hz [default: 500]
+    --min-f0=FLOAT       Límit inferior en Hz
+    --max-f0=FLOAT       Límit superior en Hz
     --method=TYPE        acf, amdf o cepstrum [default: acf]
-    --fft                Autocorrelació amb FFT
-    --parabola           Interpola el pic entre mostres
-    --refine=MS          Afinament local normalitzat [default: 0]
+    --fft                Autocorrelació amb FFT (ja activa a final)
+    --parabola           Interpola el pic (ja activa a final)
+    --refine=MS          Afinament local normalitzat
     --refine-source=TYPE  raw o filtered [default: filtered]
     --dc                 Treu la mitjana de la gravació
     --normalize          Ajusta RMS a 0.03, guany màxim 20
-    --lowpass=HZ         Filtre FIR simètric, 0 el desactiva [default: 0]
-    --downsample=N       Factor de delmat amb filtre antialiàsing [default: 1]
-    --clip=FLOAT         Center clipping relatiu al pic [default: 0]
-    --median=N           Mediana senar, 1 el desactiva [default: 1]
+    --lowpass=HZ         Filtre FIR simètric, 0 el desactiva
+    --downsample=N       Factor de delmat amb filtre antialiàsing
+    --clip=FLOAT         Center clipping relatiu al pic
+    --median=N           Mediana senar, 1 el desactiva
+    --median-tolerance=FLOAT  Conserva canvis petits de pitch, 0 els filtra tots
     --octaves            Corregeix un salt d'octava aïllat
     --gaps               Omple un buit d'un sol bloc
     --features=FILE      Desa els indicadors en un TSV
@@ -71,12 +78,21 @@ int main(int argc, const char *argv[]) {
 	std::string input_wav = args["<input-wav>"].asString();
 	std::string output_txt = args["<output-txt>"].asString();
 
-  float threshold, power, r1, zcr, min_f0, max_f0, lowpass, clip, refine;
+  float threshold, power, r1, zcr, min_f0, max_f0, lowpass, clip, refine, tolerance;
   int median, downsample;
   string refine_source=args["--refine-source"].asString();
   string method=args["--method"].asString();
   string window_type=args["--window"].asString();
+  string preset=args["--preset"].asString();
+  bool final=preset=="final";
+  map<string,float> defaults={{"--rmaxnorm",.4F},{"--power",-1000},{"--r1",-1},{"--zcr",1},
+    {"--min-f0",50},{"--max-f0",500},{"--lowpass",final?MODEL_CUTOFF:0},
+    {"--clip",final?MODEL_CLIP:0},{"--refine",final?10.F:0},{"--median",final?float(MODEL_MEDIAN):1}, {"--downsample",1},{"--median-tolerance",final?MODEL_TOLERANCE:0}};
+  string voicing=args["--voicing"]?args["--voicing"].asString():(final?"model":"rule");
+  bool use_fft=(final || args["--fft"].asBool()) && !args["--direct"].asBool();
+  bool interpolate=(final || args["--parabola"].asBool()) && !args["--integer"].asBool();
   auto number = [&](const string &name, float lo, float hi) {
+    if(!args[name]) return defaults.at(name);
     string value=args[name].asString(); size_t end;
     float f=stof(value,&end);
     if(end!=value.size() || !isfinite(f) || f<lo || f>hi)
@@ -84,11 +100,14 @@ int main(int argc, const char *argv[]) {
     return f;
   };
   try {
+    if(preset!="base" && preset!="final") throw invalid_argument("preset");
+    if(voicing!="model" && voicing!="rule") throw invalid_argument("voicing");
     threshold=number("--rmaxnorm",0,1); power=number("--power",-1000,1000);
     r1=number("--r1",-1,1); zcr=number("--zcr",0,1);
     min_f0=number("--min-f0",20,2000); max_f0=number("--max-f0",20,10000);
     lowpass=number("--lowpass",0,10000); clip=number("--clip",0,.95);
     refine=number("--refine",0,25);
+    tolerance=number("--median-tolerance",0,1);
     float m=number("--median",1,15), d=number("--downsample",1,8);
     median=m; downsample=d;
     if(refine_source!="raw" && refine_source!="filtered") throw invalid_argument("refine-source");
@@ -157,7 +176,7 @@ int main(int argc, const char *argv[]) {
   PitchAnalyzer analyzer(n_len,rate,window_type=="rect"?PitchAnalyzer::RECT:PitchAnalyzer::HAMMING,
                          min_f0,max_f0,threshold);
   analyzer.set_voicing(power,r1,zcr);
-  analyzer.set_method(method,args["--fft"].asBool(),clip,args["--parabola"].asBool(),refine_source=="filtered"?refine:0);
+  analyzer.set_method(method,use_fft,clip,interpolate,refine_source=="filtered"?refine:0);
   PitchAnalyzer raw_analyzer(n_len,rate,PitchAnalyzer::RECT,min_f0,max_f0,threshold);
   raw_analyzer.set_method("acf",true,0,false,0);
   double energy=0, raw_energy=0;
@@ -169,21 +188,36 @@ int main(int argc, const char *argv[]) {
   if(args["--features"]) {
     features.open(args["--features"].asString());
     if(!features) { cerr << "No es pot escriure el TSV.\n"; return 3; }
+    features.precision(9);
     features << "time\tpot\tr1\trmax\tzcr\tnccf\tf0\tlag\tpotrel\trawpotrel\trawr1\trawzcr\n";
   }
-  vector<float> f0;
+  vector<float> f0, candidates;
+  vector<array<double,7>> observations;
   for(size_t start=0; start+size_t(n_len)<x.size(); start+=n_shift) {
     PitchFeatures f=analyzer.analyze(vector<float>(x.begin()+start,x.begin()+start+n_len));
-    if(refine>0 && refine_source=="raw") {
+    if(f.f0>0 && refine>0 && refine_source=="raw") {
       vector<float> raw_frame(raw.begin()+start,raw.begin()+start+n_len);
       f.f0=rate/analyzer.refine_period(raw_frame,rate/f.f0,refine);
     }
     f0.push_back(analyzer.unvoiced(f)?0:f.f0);
     PitchFeatures raw_f=raw_analyzer.analyze(vector<float>(raw.begin()+start,raw.begin()+start+n_len));
+    observations.push_back({{f.pot-global,f.r1,f.rmax,f.nccf,raw_f.pot-raw_global,raw_f.r1,raw_f.zcr}});
+    candidates.push_back(f.f0);
     if(features) features << (start+n_len/2.)/rate << '\t' << f.pot << '\t' << f.r1
       << '\t' << f.rmax << '\t' << f.zcr << '\t' << f.nccf << '\t' << f.f0 << '\t' << f.lag << '\t' << f.pot-global << '\t' << raw_f.pot-raw_global << '\t' << raw_f.r1 << '\t' << raw_f.zcr << '\n';
   }
 
+  if(voicing=="model") for(size_t i=0;i<f0.size();++i) {
+    double z=MODEL_WEIGHT[0]; int k=0;
+    for(int offset=-MODEL_CONTEXT;offset<=MODEL_CONTEXT;++offset) {
+      long j=max(0L,min(long(observations.size())-1,long(i)+offset));
+      for(double value:observations[j]) {
+        double scaled=max(-8.,min(8.,(value-MODEL_MEAN[k])/MODEL_SCALE[k]));
+        z+=MODEL_WEIGHT[k+1]*scaled; ++k;
+      }
+    }
+    f0[i]=z>=0?candidates[i]:0;
+  }
   f0.insert(f0.begin(),0); f0.push_back(0);
   vector<float> before=f0;
   if(args["--octaves"].asBool()) for(size_t i=1;i+1<f0.size();++i) {
@@ -201,6 +235,7 @@ int main(int argc, const char *argv[]) {
     vector<float> values;
     for(int k=-median/2;k<=median/2;++k) values.push_back(before[max(0L,min(long(before.size())-1,long(i)+k))]);
     nth_element(values.begin(),values.begin()+median/2,values.end()); f0[i]=values[median/2];
+    if(before[i]>0 && f0[i]>0 && abs(f0[i]/before[i]-1)<=tolerance) f0[i]=before[i];
   }
   f0.front()=f0.back()=0;
 

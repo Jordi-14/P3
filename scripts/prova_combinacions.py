@@ -14,7 +14,7 @@ FILES = []
 
 
 def dades(opcions):
-    key = hashlib.sha256(json.dumps(opcions).encode()).hexdigest()[:20]
+    key = hashlib.sha256(('precisio9:'+json.dumps(opcions)).encode()).hexdigest()[:20]
     path = CACHE / (key + '.pickle')
     if not path.exists():
         path.write_bytes(pickle.dumps(carrega(opcions)))
@@ -31,7 +31,6 @@ def prova(nom, opcions, post=(1, False, False), tunar=True, llindars=None):
 
 
 def desa():
-    (ARREL/'resultats/combinacions.json').write_text(json.dumps(FILES, indent=2)+'\n')
     with (ARREL/'resultats/combinacions.csv').open('w') as f:
         w=csv.writer(f)
         w.writerow(['prova','opcions','mediana','octaves','buits','power','r1','rmax','zcr','TOTAL','UV','VU','gross','fine'])

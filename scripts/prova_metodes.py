@@ -17,7 +17,7 @@ def carrega(opcions):
     with tempfile.TemporaryDirectory() as carpeta:
         for wav in FITXERS:
             tsv = Path(carpeta) / 'features.tsv'
-            subprocess.run([str(BIN), *opcions, '--features=' + str(tsv), str(wav),
+            subprocess.run([str(BIN), "--preset=base", *opcions, '--features=' + str(tsv), str(wav),
                             str(Path(carpeta) / 'f0')], check=True, stdout=subprocess.DEVNULL)
             f = np.loadtxt(tsv, skiprows=1, ndmin=2)
             ref = np.loadtxt(wav.with_suffix('.f0ref'))
@@ -46,7 +46,7 @@ def resultat(dades, prediccions):
             100*gross/max(vv, 1), 100*fi]
 
 
-def postprocessa(y, mediana=1, octaves=False, buits=False):
+def postprocessa(y, mediana=1, octaves=False, buits=False, tolerance=0):
     y = y.copy()
     if octaves:
         antic = y.copy()
@@ -67,8 +67,11 @@ def postprocessa(y, mediana=1, octaves=False, buits=False):
                 y[i] = (antic[i-1]+antic[i+1])/2
     if mediana > 1:
         # Es llegeix sempre el vector anterior, sense canvis en cadena.
+        antic = y.copy()
         pad = np.pad(y, mediana//2, mode='edge')
         y = np.median(np.lib.stride_tricks.sliding_window_view(pad, mediana), axis=1)
+        keep = (antic > 0) & (y > 0) & (np.abs(y / np.maximum(antic, 1e-20) - 1) <= tolerance)
+        y[keep] = antic[keep]
     y[0] = y[-1] = 0
     return y
 
